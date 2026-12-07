@@ -14,7 +14,6 @@ sc_title, bg_c, fl_c, zones = DB[si]
 z_name, vec, clue, o1, o2, san_tip, san_ok, san_bad, ctrl, ev, kind = zones[zi]
 step = st.session_state.pr[si][zi]
 done_all = sum(1 for row in st.session_state.pr for s in row if s >= 6)
-
 tl, tr = st.columns([2.5, 1])
 new_si = tl.selectbox("สถานการณ์", range(4), index=si, format_func=lambda i: DB[i][0], label_visibility="collapsed")
 if new_si != si: st.session_state.si, st.session_state.zi = new_si, 0; st.rerun()
@@ -32,7 +31,6 @@ lc.markdown(svg_open + svg_body + svg_close, unsafe_allow_html=True)
 
 sel_zi = lc.segmented_control("จุด", [0, 1, 2], default=zi, format_func=lambda i: f"✅ {zones[i][0]}" if st.session_state.pr[si][i] >= 6 else f"❗ {zones[i][0]} ({st.session_state.pr[si][i]}/5)", label_visibility="collapsed")
 if sel_zi is not None and sel_zi != zi: st.session_state.zi = sel_zi; st.rerun()
-
 c1, c2, c3 = lc.columns(3)
 c1.info(f"**จุด:** {z_name}")
 c2.warning(f"**พาหะ:** {vec.split(' ')[0] if step >= 3 else '❓ รอจำแนก'}")
