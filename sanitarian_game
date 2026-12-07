@@ -45,8 +45,7 @@ c2.metric("คะแนนสะสม", f"{S.pt} คะแนน", f"สำเ�
 st.divider()
 cols = st.columns(3)
 for i in range(3):
-    z_title = zones[i][0]
-    st_i = S.pr[si][i]
+    z_title, st_i = zones[i][0], S.pr[si][i]
     label = f"✅ {z_title} (สำเร็จ)" if st_i >= 6 else f"📍 {z_title} (ขั้น {st_i}/5)"
     if cols[i].button(label, use_container_width=True, type="primary" if i == zi else "secondary"):
         S.zi = i
