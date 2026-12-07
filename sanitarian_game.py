@@ -1,4 +1,5 @@
 import streamlit as st
+from visuals import get_scene_svg
 
 st.set_page_config(page_title="ภารกิจ 5 ขั้นตอนจัดการพาหะ", page_icon="🔬", layout="wide")
 S = st.session_state
@@ -6,6 +7,7 @@ S.setdefault("si", 0)
 S.setdefault("zi", 0)
 S.setdefault("pt", 0)
 S.setdefault("pr", [[1, 1, 1] for _ in range(4)])
+
 DATA = [
     ("1. โรงอาหารและครัวกลาง", "#f8fafc", "#cbd5e1", [
         ("ถังขยะเปิดฝา", "แมลงวันบ้าน", "เศษอาหารล้นถังเปิดฝา มีตัวหนอนและแมลงวันตอม", ["แมลงวันบ้าน", "ยุงลายบ้าน", "ปลวกไม้แห้ง"], "แยกขยะเปียกมัดปากถุง และปิดฝาถังขยะให้มิดชิด", "ม่านริ้วพลาสติก/กับดักกาว + เหยื่อพิษ Fly Bait", "ตรวจดัชนีแมลงวัน (Fly Grill Index ≤ 10)", "#2563eb"),
@@ -42,25 +44,12 @@ if ns != si:
 c2.metric("คะแนนสะสม", f"{S.pt} คะแนน", f"สำเร็จ {sum(s >= 6 for r in S.pr for s in r)}/12 จุด")
 
 lc, rc = st.columns([1.2, 1])
-xs = [140, 340, 540]
-lt, gt = chr(60), chr(62)
-art = ""
-for i in range(3):
-    ok = S.pr[si][i] >= 4
-    art += f'{lt}rect x="{xs[i]-48}" y="{180 if ok else 195}" width="96" height="{65 if ok else 50}" rx="10" fill="{zones[i][7]}" opacity="{0.35 if ok else 0.9}"/{gt}'
-    art += f'{lt}text x="{xs[i]}" y="268" font-size="12" font-weight="bold" text-anchor="middle"{gt}{zones[i][0]}{lt}/text{gt}'
-    if not ok:
-        art += f'{lt}g{gt}{lt}animateTransform attributeName="transform" type="translate" values="0,0;12,-10;-10,-6;0,0" dur="2s" repeatCount="indefinite"/{gt}{lt}ellipse cx="{xs[i]}" cy="175" rx="12" ry="6" fill="#1e293b"/{gt}{lt}circle cx="{xs[i]+10}" cy="175" r="4" fill="#dc2626"/{gt}{lt}/g{gt}'
-
-dot_c = "#10b981" if step >= 4 else "#ef4444"
-svg = f'{lt}svg viewBox="0 0 680 285" style="width:100%;border-radius:12px;background:{bg}"{gt}{lt}rect width="680" height="235" fill="{bg}"/{gt}{lt}rect y="235" width="680" height="50" fill="{fl}"/{gt}{art}{lt}circle cx="{xs[zi]}" cy="90" r="11" fill="{dot_c}"/{gt}{lt}/svg{gt}'
-lc.markdown(svg, unsafe_allow_html=True)
+lc.markdown(get_scene_svg(si, zi, S.pr, bg, fl, zones), unsafe_allow_html=True)
 
 sz = lc.radio("เลือกจุดสำรวจ", [0, 1, 2], index=zi, horizontal=True, format_func=lambda i: f"{'✅' if S.pr[si][i]>=6 else '❗'} {zones[i][0]} ({min(S.pr[si][i],5)}/5)")
 if sz != zi:
     S.zi = sz
     st.rerun()
-
 rc.subheader(f"📍 {zn} — ขั้นที่ {min(step, 5)}/5")
 if step == 1:
     rc.info(f"🔍 **ขั้นที่ 1 สำรวจ:** {clue}")
