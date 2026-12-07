@@ -3,49 +3,86 @@ from data_game import DB, draw_item
 
 st.set_page_config(page_title="Sanitarian Game", layout="wide")
 S = st.session_state
-S.setdefault("si", 0); S.setdefault("zi", 0); S.setdefault("pt", 0)
+S.setdefault("si", 0)
+S.setdefault("zi", 0)
+S.setdefault("pt", 0)
 S.setdefault("pr", [[1, 1, 1] for _ in range(4)])
 
 si, zi = S.si, S.zi
 sc_t, bg, fl, zones = DB[si]
 zn, vec, clue, o1, o2, stip, sok, sbad, ctrl, ev, kind = zones[zi]
 st_cur = S.pr[si][zi]
+done = sum(s >= 6 for r in S.pr for s in r)
 
 c1, c2 = st.columns([3, 1])
 ns = c1.selectbox("ด่าน", range(4), index=si, format_func=lambda i: DB[i][0], label_visibility="collapsed")
-if ns != si: S.si, S.zi = ns, 0; st.rerun()
-c2.metric("คะแนน / สำเร็จ", f"{S.pt} คะแนน", f"{sum(s >= 6 for r in S.pr for s in r)}/12 จุด")
+if ns != si:
+    S.si, S.zi = ns, 0
+    st.rerun()
+c2.metric("คะแนน / สำเร็จ", f"{S.pt} คะแนน", f"{done}/12 จุด")
 
 lc, rc = st.columns([1.2, 1])
 xs = [140, 340, 540]
-art = "".join(draw_item(zones[i][10], xs[i], S.pr[si][i] >= 4) + f'<text x="{xs[i]}" y="272" font-size="12" font-weight="bold" text-anchor="middle">{zones[i][0]}</text>' for i in range(3))
-end_svg = "</" + "svg>"
-lc.markdown(f'<svg viewBox="0 0 680 285" style="width:100%;border-radius:12px;background:{bg}"><rect width="680" height="235" fill="{bg}"/><rect y="235" width="680" height="50" fill="{fl}"/>{art}<circle cx="{xs[zi]}" cy="85" r="10" fill="{"#10b981" if st_cur>=4 else "#ef4444"}"/>{end_svg}', unsafe_allow_html=True)
+lt, gt = chr(60), chr(62)
+art = ""
+for i in range(3):
+    art += draw_item(zones[i][10], xs[i], S.pr[si][i] >= 4)
+    art += f'{lt}text x="{xs[i]}" y="272" font-size="12" font-weight="bold" text-anchor="middle"{gt}{zones[i][0]}{lt}/text{gt}'
+
+dot_c = "#10b981" if st_cur >= 4 else "#ef4444"
+svg = (
+    f'{lt}svg viewBox="0 0 680 285" style="width:100%;border-radius:12px;background:{bg}"{gt}'
+    f'{lt}rect width="680" height="235" fill="{bg}"/{gt}'
+    f'{lt}rect y="235" width="680" height="50" fill="{fl}"/{gt}'
+    f'{art}{lt}circle cx="{xs[zi]}" cy="85" r="10" fill="{dot_c}"/{gt}{lt}/svg{gt}'
+)
+lc.markdown(svg, unsafe_allow_html=True)
 
 sz = lc.radio("เลือกจุดสำรวจ", [0, 1, 2], index=zi, horizontal=True, format_func=lambda i: f"{'✅' if S.pr[si][i]>=6 else '❗'} {zones[i][0]} ({min(S.pr[si][i],5)}/5)")
-if sz != zi: S.zi = sz; st.rerun()
+if sz != zi:
+    S.zi = sz
+    st.rerun()
 
 rc.subheader(f"{zn} — ขั้นที่ {min(st_cur,5)}/5")
 if st_cur == 1:
     rc.info(f"🔍 สำรวจ: {clue}")
-    if rc.button("1. บันทึกผลสำรวจ ➡️", type="primary"): S.pt += 10; S.pr[si][zi] = 2; st.rerun()
+    if rc.button("1. บันทึกผลสำรวจ ➡️", type="primary"):
+        S.pt += 10
+        S.pr[si][zi] = 2
+        st.rerun()
 elif st_cur == 2:
     ans = rc.radio("2. จำแนกชนิดพาหะ:", [vec, o1, o2])
     if rc.button("ยืนยันชนิดพาหะ ➡️", type="primary"):
-        if ans == vec: S.pt += 10; S.pr[si][zi] = 3; st.rerun()
-        else: rc.error("ยังไม่ถูกต้อง ลองดูหลักฐานอีกครั้ง")
+        if ans == vec:
+            S.pt += 10
+            S.pr[si][zi] = 3
+            st.rerun()
+        else:
+            rc.error("ยังไม่ถูกต้อง ลองดูหลักฐานอีกครั้ง")
 elif st_cur == 3:
     rc.success(f"💡 สุขาภิบาล: {stip}")
     ans = rc.radio("เลือกวิธีแก้ไข:", [sok, sbad])
     if rc.button("3. ดำเนินการสุขาภิบาล ➡️", type="primary"):
-        if ans == sok: S.pt += 15; S.pr[si][zi] = 4; st.rerun()
-        else: rc.warning("ผิดหลัก! ต้องจัดการสุขาภิบาลก่อนใช้สารเคมี")
+        if ans == sok:
+            S.pt += 15
+            S.pr[si][zi] = 4
+            st.rerun()
+        else:
+            rc.warning("ผิดหลัก! ต้องจัดการสุขาภิบาลก่อนใช้สารเคมี")
 elif st_cur == 4:
     rc.info(f"⚙️ จัดการ ≥ 2 วิธี: {ctrl}")
-    if rc.button("4. ดำเนินการทั้ง 2 วิธี ➡️", type="primary"): S.pt += 15; S.pr[si][zi] = 5; st.rerun()
+    if rc.button("4. ดำเนินการทั้ง 2 วิธี ➡️", type="primary"):
+        S.pt += 15
+        S.pr[si][zi] = 5
+        st.rerun()
 elif st_cur == 5:
     rc.info(f"📊 ประเมินผล: {ev}")
-    if rc.button("5. ยืนยันประเมินผล ✅", type="primary"): S.pt += 10; S.pr[si][zi] = 6; st.rerun()
+    if rc.button("5. ยืนยันประเมินผล ✅", type="primary"):
+        S.pt += 10
+        S.pr[si][zi] = 6
+        st.rerun()
 else:
-    rc.success(f"🎉 {zn} สำเร็จครบ 5 ขั้นตอนแล้ว! เลือกจุดอื่นหรือเปลี่ยนด่านได้เลย")
-    if rc.button("🔄 รีเซ็ตคะแนนทั้งหมด"): S.clear(); st.rerun()
+    rc.success(f"🎉 {zn} สำเร็จครบ 5 ขั้นตอนแล้ว!")
+    if rc.button("🔄 รีเซ็ตคะแนนทั้งหมด"):
+        S.clear()
+        st.rerun()
