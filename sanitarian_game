@@ -1,8 +1,6 @@
 import streamlit as st
-
-st.set_page_config(page_title="Sanitarian Simulator", page_icon="🔬", layout="wide")
-
-SCENES = [
+st.set_page_config(page_title="Sanitarian Game", layout="wide")
+DB = [
     ("1. โรงอาหารและครัวกลาง", "#f8fafc", "#cbd5e1", [
         ("ถังขยะเปิดฝา", "แมลงวันบ้าน (Housefly)", "เศษอาหารล้นถังเปิดฝา มีตัวหนอนและแมลงวันตอม", ["แมลงวันบ้าน (Housefly)", "ยุงลายบ้าน", "ปลวกไม้แห้ง"], "แยกขยะเปียกใส่ถุงมัดปากสนิท และปิดฝาถังมิดชิด", ["มัดปากถุงขยะเปียกและปิดฝาถังให้มิดชิด", "ฉีดสเปรย์โดยไม่ปิดฝาถังขยะ"], "ไม่ใช้เคมี: ม่านริ้ว/กับดักกาว | ใช้เคมี: เหยื่อพิษ Fly Bait", "ตรวจดัชนีแมลงวัน (Fly Grill Index ≤ 10)", "#2563eb"),
         ("กองลังกระดาษ", "หนูนอร์เวย์ (Norway Rat)", "รอยกัดแทะกล่องกระดาษ มูลดำหัวท้ายแหลม 1.5 ซม.", ["หนูนอร์เวย์ (Norway Rat)", "แมลงสาบเยอรมัน", "มดเหม็น"], "รื้อกองลังรกชิดผนัง จัดวางของบนชั้นสูงจากพื้น 30 ซม.", ["รื้อกองลัง จัดของขึ้นชั้นสูง 30 ซม. ห่างผนัง", "วางยาเบื่อหนูใต้กองลังรกๆ"], "ไม่ใช้เคมี: อุดช่อง < 0.6 ซม. + กรงดัก | ใช้เคมี: เหยื่อพิษใน Bait Station", "ตรวจปริมาณเหยื่อและมูลหนูใหม่ใน 7-14 วัน", "#d97706"),
@@ -24,88 +22,44 @@ SCENES = [
         ("โพรงไม้และซอกหิน", "ริ้นฝอยทราย (Sand Fly)", "แมลงขนาดเล็กมีขนปกคลุมปีก บินกระโดดสั้นๆ ใกล้โพรงไม้ชื้นและกองหิน", ["ริ้นฝอยทราย (Sand Fly)", "ยุงก้นปล่อง", "แมลงสาบอเมริกัน"], "ปรับปรุงภูมิทัศน์ ถางวัชพืช อุดโพรงไม้และซอกหินชื้นใกล้ที่พัก", ["ถางวัชพืช อุดโพรงไม้และซอกหินชื้นรอบที่พัก", "รดน้ำให้ซอกหินชุ่มชื้นอยู่เสมอ"], "ไม่ใช้เคมี: นอนมุ้งตาข่ายถี่ + เสื้อแขนยาว | ใช้เคมี: พ่นสารฤทธิ์ตกค้าง", "วางกับดักแสงไฟสำรวจริ้นฝอยทรายหลังปรับปรุง", "#57534e")
     ])
 ]
-
 S = st.session_state
-S.setdefault("si", 0)
-S.setdefault("zi", 0)
-S.setdefault("pt", 0)
-S.setdefault("pr", [[1, 1, 1] for _ in range(4)])
-
+S.setdefault("si", 0); S.setdefault("zi", 0); S.setdefault("pt", 0); S.setdefault("pr", [[1, 1, 1] for _ in range(4)])
 si, zi = S.si, S.zi
-sc_t, bg, fl, zones = SCENES[si]
+sc_t, bg, fl, zones = DB[si]
 zn, vec, clue, v_opts, stip, s_opts, ctrl, ev, col_box = zones[zi]
 step = S.pr[si][zi]
-done = sum(s >= 6 for r in S.pr for s in r)
-
 c1, c2 = st.columns([3, 1])
-ns = c1.selectbox("เลือกสถานการณ์", range(4), index=si, format_func=lambda i: SCENES[i][0])
-if ns != si:
-    S.si, S.zi = ns, 0
-    st.rerun()
-c2.metric("คะแนน / สำเร็จ", f"{S.pt} คะแนน", f"{done}/12 จุด")
-
+ns = c1.selectbox("เลือกสถานการณ์", range(4), index=si, format_func=lambda i: DB[i][0])
+if ns != si: S.si, S.zi = ns, 0; st.rerun()
+c2.metric("คะแนน / สำเร็จ", f"{S.pt} คะแนน", f"{sum(s >= 6 for r in S.pr for s in r)}/12 จุด")
 lc, rc = st.columns([1.2, 1])
 xs = [140, 340, 540]
 lt, gt = chr(60), chr(62)
-art = ""
-for i in range(3):
-    cx = xs[i]
-    ok = S.pr[si][i] >= 4
-    art += f'{lt}rect x="{cx-48}" y="{180 if ok else 195}" width="96" height="{65 if ok else 50}" rx="10" fill="{zones[i][8]}" opacity="{0.35 if ok else 0.9}"/{gt}'
-    art += f'{lt}text x="{cx}" y="268" font-size="12" font-weight="bold" text-anchor="middle"{gt}{zones[i][0]}{lt}/text{gt}'
-    if not ok:
-        art += f'{lt}g{gt}{lt}animateTransform attributeName="transform" type="translate" values="0,0;12,-10;-10,-6;0,0" dur="2s" repeatCount="indefinite"/{gt}'
-        art += f'{lt}ellipse cx="{cx}" cy="175" rx="12" ry="6" fill="#1e293b"/{gt}{lt}circle cx="{cx+10}" cy="175" r="4" fill="#dc2626"/{gt}{lt}/g{gt}'
-
-dot_c = "#10b981" if step >= 4 else "#ef4444"
-svg = f'{lt}svg viewBox="0 0 680 285" style="width:100%;border-radius:12px;background:{bg}"{gt}{lt}rect width="680" height="235" fill="{bg}"/{gt}{lt}rect y="235" width="680" height="50" fill="{fl}"/{gt}{art}{lt}circle cx="{xs[zi]}" cy="90" r="11" fill="{dot_c}"/{gt}{lt}/svg{gt}'
-lc.markdown(svg, unsafe_allow_html=True)
-
+art = "".join(f'{lt}rect x="{xs[i]-48}" y="{180 if S.pr[si][i]>=4 else 195}" width="96" height="{65 if S.pr[si][i]>=4 else 50}" rx="10" fill="{zones[i][8]}" opacity="{0.35 if S.pr[si][i]>=4 else 0.9}"/{gt}{lt}text x="{xs[i]}" y="268" font-size="12" font-weight="bold" text-anchor="middle"{gt}{zones[i][0]}{lt}/text{gt}' + ("" if S.pr[si][i]>=4 else f'{lt}g{gt}{lt}animateTransform attributeName="transform" type="translate" values="0,0;12,-10;-10,-6;0,0" dur="2s" repeatCount="indefinite"/{gt}{lt}ellipse cx="{xs[i]}" cy="175" rx="12" ry="6" fill="#1e293b"/{gt}{lt}circle cx="{xs[i]+10}" cy="175" r="4" fill="#dc2626"/{gt}{lt}/g{gt}') for i in range(3))
+lc.markdown(f'{lt}svg viewBox="0 0 680 285" style="width:100%;border-radius:12px;background:{bg}"{gt}{lt}rect width="680" height="235" fill="{bg}"/{gt}{lt}rect y="235" width="680" height="50" fill="{fl}"/{gt}{art}{lt}circle cx="{xs[zi]}" cy="90" r="11" fill="{"#10b981" if step>=4 else "#ef4444"}"/{gt}{lt}/svg{gt}', unsafe_allow_html=True)
 sz = lc.radio("จุดสำรวจ", [0, 1, 2], index=zi, horizontal=True, format_func=lambda i: f"{'✅' if S.pr[si][i]>=6 else '❗'} {zones[i][0]} ({min(S.pr[si][i],5)}/5)")
-if sz != zi:
-    S.zi = sz
-    st.rerun()
-
+if sz != zi: S.zi = sz; st.rerun()
 rc.subheader(f"{zn} — ขั้นที่ {min(step,5)}/5")
 if step == 1:
     rc.info(f"🔍 สำรวจ: {clue}")
-    if rc.button("1. บันทึกผลสำรวจ ➡️", type="primary"):
-        S.pt += 10
-        S.pr[si][zi] = 2
-        st.rerun()
+    if rc.button("1. บันทึกผลสำรวจ ➡️", type="primary"): S.pt += 10; S.pr[si][zi] = 2; st.rerun()
 elif step == 2:
     ans = rc.radio("2. จำแนกชนิดพาหะ:", v_opts)
     if rc.button("ยืนยันชนิดพาหะ ➡️", type="primary"):
-        if ans == vec:
-            S.pt += 10
-            S.pr[si][zi] = 3
-            st.rerun()
-        else:
-            rc.error("ยังไม่ถูกต้อง ลองดูหลักฐานอีกครั้ง")
+        if ans == vec: S.pt += 10; S.pr[si][zi] = 3; st.rerun()
+        else: rc.error("ยังไม่ถูกต้อง ลองดูหลักฐานอีกครั้ง")
 elif step == 3:
     rc.success(f"💡 สุขาภิบาล: {stip}")
     ans = rc.radio("เลือกวิธีแก้ไข:", s_opts)
     if rc.button("3. ดำเนินการสุขาภิบาล ➡️", type="primary"):
-        if ans == s_opts[0]:
-            S.pt += 15
-            S.pr[si][zi] = 4
-            st.rerun()
-        else:
-            rc.warning("ผิดหลัก! ต้องจัดการสุขาภิบาลก่อนใช้สารเคมี")
+        if ans == s_opts[0]: S.pt += 15; S.pr[si][zi] = 4; st.rerun()
+        else: rc.warning("ผิดหลัก! ต้องจัดการสุขาภิบาลก่อนใช้สารเคมี")
 elif step == 4:
     rc.info(f"⚙️ จัดการ ≥ 2 วิธี: {ctrl}")
-    if rc.button("4. ดำเนินการทั้ง 2 วิธี ➡️", type="primary"):
-        S.pt += 15
-        S.pr[si][zi] = 5
-        st.rerun()
+    if rc.button("4. ดำเนินการทั้ง 2 วิธี ➡️", type="primary"): S.pt += 15; S.pr[si][zi] = 5; st.rerun()
 elif step == 5:
     rc.info(f"📊 ประเมินผล: {ev}")
-    if rc.button("5. ยืนยันประเมินผล ✅", type="primary"):
-        S.pt += 10
-        S.pr[si][zi] = 6
-        st.rerun()
+    if rc.button("5. ยืนยันประเมินผล ✅", type="primary"): S.pt += 10; S.pr[si][zi] = 6; st.rerun()
 else:
     rc.success(f"🎉 {zn} สำเร็จครบ 5 ขั้นตอนแล้ว!")
-    if rc.button("🔄 รีเซ็ตคะแนนทั้งหมด"):
-        S.clear()
-        st.rerun()
+    if rc.button("🔄 เริ่มใหม่"): S.clear(); st.rerun()
